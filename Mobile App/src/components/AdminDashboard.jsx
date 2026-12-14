@@ -7,18 +7,24 @@ import {
 } from './Icons';
 import ThemeSelector from './ThemeSelector';
 import { DEFAULT_AVATAR_SRC } from '../assets/defaultAvatarBase64';
+import { getCached, setCached } from '../utils/apiCache';
 
 const AdminDashboard = ({ admin, setAdmin, API_URL, logoutAdmin }) => {
+  const cachedBookings = getCached('admin_bookings');
+  const cachedReviews = getCached('admin_reviews');
+  const cachedMessages = getCached('admin_messages');
+  const hasCache = Boolean(cachedBookings || cachedReviews || cachedMessages);
+
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') || 'bookings';
   const [activeTab, setActiveTab] = useState(
     ['bookings', 'reviews', 'messages', 'overview', 'profile'].includes(initialTab) ? initialTab : 'bookings'
   );
-  const [bookings, setBookings] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [messages, setMessages] = useState([]);
+  const [bookings, setBookings] = useState(Array.isArray(cachedBookings) ? cachedBookings : []);
+  const [reviews, setReviews] = useState(Array.isArray(cachedReviews) ? cachedReviews : []);
+  const [messages, setMessages] = useState(Array.isArray(cachedMessages) ? cachedMessages : []);
   
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasCache);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState('');
   const [editingBookingId, setEditingBookingId] = useState(null);
@@ -273,10 +279,10 @@ const AdminDashboard = ({ admin, setAdmin, API_URL, logoutAdmin }) => {
       return;
     }
     fetchAllData();
-  }, [admin]);
+  }, [admin?._id || admin?.username]);
 
   const fetchAllData = async () => {
-    setLoading(true);
+    if (!hasCache) setLoading(true);
     setError('');
     try {
       const token = localStorage.getItem('adminToken');
@@ -286,33 +292,40 @@ const AdminDashboard = ({ admin, setAdmin, API_URL, logoutAdmin }) => {
       }
       const headers = { Authorization: `Bearer ${token}` };
 
-      // Fetch Bookings
-      const bookingsRes = await fetch(`${API_URL}/api/bookings`, { headers });
-      const bookingsData = await bookingsRes.json().catch(() => ({}));
-      if (bookingsRes.status === 401) {
-        handleAuthExpiry(bookingsData.message || 'Session expired. Please sign in again.');
+      // Fetch Bookings, Pending Reviews, and Messages in parallel (3x faster)
+      const [bookingsRes, reviewsRes, messagesRes] = await Promise.all([
+        fetch(`${API_URL}/api/bookings`, { headers }),
+        fetch(`${API_URL}/api/reviews/pending`, { headers }),
+        fetch(`${API_URL}/api/messages`, { headers }),
+      ]);
+
+      const [bookingsData, reviewsData, messagesData] = await Promise.all([
+        bookingsRes.json().catch(() => ({})),
+        reviewsRes.json().catch(() => ({})),
+        messagesRes.json().catch(() => ({})),
+      ]);
+
+      if (bookingsRes.status === 401 || reviewsRes.status === 401 || messagesRes.status === 401) {
+        handleAuthExpiry(
+          bookingsData.message || reviewsData.message || messagesData.message || 'Session expired. Please sign in again.'
+        );
         return;
       }
+
       if (!bookingsRes.ok) throw new Error(bookingsData.message || 'Failed to fetch bookings');
-      setBookings(Array.isArray(bookingsData) ? bookingsData : []);
+      const nextBookings = Array.isArray(bookingsData) ? bookingsData : [];
+      setBookings(nextBookings);
+      setCached('admin_bookings', nextBookings);
 
-      // Fetch Pending Reviews
-      const reviewsRes = await fetch(`${API_URL}/api/reviews/pending`, { headers });
-      const reviewsData = await reviewsRes.json().catch(() => ({}));
-      if (reviewsRes.status === 401) {
-        handleAuthExpiry(reviewsData.message || 'Session expired. Please sign in again.');
-        return;
+      if (reviewsRes.ok && Array.isArray(reviewsData)) {
+        setReviews(reviewsData);
+        setCached('admin_reviews', reviewsData);
       }
-      if (reviewsRes.ok && Array.isArray(reviewsData)) setReviews(reviewsData);
 
-      // Fetch Messages
-      const messagesRes = await fetch(`${API_URL}/api/messages`, { headers });
-      const messagesData = await messagesRes.json().catch(() => ({}));
-      if (messagesRes.status === 401) {
-        handleAuthExpiry(messagesData.message || 'Session expired. Please sign in again.');
-        return;
+      if (messagesRes.ok && Array.isArray(messagesData)) {
+        setMessages(messagesData);
+        setCached('admin_messages', messagesData);
       }
-      if (messagesRes.ok && Array.isArray(messagesData)) setMessages(messagesData);
 
     } catch (err) {
       if (err.message && (err.message.includes('401') || err.message.toLowerCase().includes('token') || err.message.toLowerCase().includes('authorized'))) {

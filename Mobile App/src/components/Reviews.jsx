@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { StarIcon } from './Icons';
+import { getCached, setCached } from '../utils/apiCache';
 
 const Reviews = ({ API_URL }) => {
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedReviews = getCached('approved_reviews');
+  const [reviews, setReviews] = useState(Array.isArray(cachedReviews) ? cachedReviews : []);
+  const [loading, setLoading] = useState(!Array.isArray(cachedReviews));
   const [submitLoading, setSubmitLoading] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
 
@@ -24,6 +26,7 @@ const Reviews = ({ API_URL }) => {
       const data = await response.json();
       if (response.ok) {
         setReviews(data);
+        setCached('approved_reviews', data);
       }
     } catch (error) {
       console.error('Fetch reviews error:', error);

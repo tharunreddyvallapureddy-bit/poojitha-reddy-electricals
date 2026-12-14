@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { SearchIcon, CalendarIcon, ClipboardIcon, ToolIcon, MapPinIcon } from './Icons';
+import { getCached, setCached } from '../utils/apiCache';
 
 const Tracker = ({ user, API_URL }) => {
   const [searchParams] = useSearchParams();
@@ -31,15 +32,30 @@ const Tracker = ({ user, API_URL }) => {
   }, [user, codeParam]);
 
   const trackBooking = async (codeToSearch) => {
-    const code = codeToSearch || bookingCode;
+    const code = (codeToSearch || bookingCode).trim();
     if (!code) return;
 
     setError('');
-    setBooking(null);
-    setLoading(true);
+
+    // Check instant local cache first (direct track cache or user's prefetched bookings)
+    const upperCode = code.toUpperCase();
+    const userKey = user?._id || user?.id || user?.email || 'default';
+    const myCached = getCached(`mybookings_${userKey}`);
+    const matchFromMy = Array.isArray(myCached)
+      ? myCached.find((b) => (b.bookingCode || '').toUpperCase() === upperCode)
+      : null;
+    const cachedTrack = getCached(`track_${upperCode}`) || matchFromMy;
+
+    if (cachedTrack) {
+      setBooking(cachedTrack);
+      setLoading(false);
+    } else {
+      setBooking(null);
+      setLoading(true);
+    }
 
     try {
-      const response = await fetch(`${API_URL}/api/bookings/track/${code.trim()}`);
+      const response = await fetch(`${API_URL}/api/bookings/track/${code}`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -47,8 +63,11 @@ const Tracker = ({ user, API_URL }) => {
       }
 
       setBooking(data);
+      setCached(`track_${upperCode}`, data);
     } catch (err) {
-      setError(err.message);
+      if (!cachedTrack) {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }

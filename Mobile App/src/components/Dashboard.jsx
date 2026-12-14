@@ -21,13 +21,17 @@ import {
 } from './Icons';
 import { DEFAULT_AVATAR_SRC } from '../assets/defaultAvatarBase64';
 import ThemeSelector from './ThemeSelector';
+import { getCached, setCached } from '../utils/apiCache';
 
 const Dashboard = ({ user, setUser, API_URL, logoutUser }) => {
+  const userKey = user?._id || user?.id || user?.email || 'default';
+  const cachedBookings = getCached(`mybookings_${userKey}`);
+
   const [searchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(tabFromUrl === 'address' ? 'profile' : (tabFromUrl || 'profile'));
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [bookings, setBookings] = useState(Array.isArray(cachedBookings) ? cachedBookings : []);
+  const [loading, setLoading] = useState(!Array.isArray(cachedBookings));
   const [error, setError] = useState('');
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
@@ -116,6 +120,7 @@ const Dashboard = ({ user, setUser, API_URL, logoutUser }) => {
       const data = await response.json();
       if (response.ok) {
         setBookings(data);
+        setCached(`mybookings_${userKey}`, data);
       } else {
         throw new Error(data.message || 'Failed to load bookings');
       }
@@ -135,6 +140,7 @@ const Dashboard = ({ user, setUser, API_URL, logoutUser }) => {
       });
       if (res.ok) {
         const data = await res.json();
+        setCached(`user_profile_${userKey}`, data);
         setProfileData((prev) => ({
           ...prev,
           name: data.name || prev.name || '',
@@ -916,20 +922,6 @@ const Dashboard = ({ user, setUser, API_URL, logoutUser }) => {
             >
               <LogOutIcon size={16} /> Sign Out
             </button>
-          </div>
-
-          {/* Admin Control Switcher */}
-          <div style={{ marginTop: '20px', padding: '16px', background: 'rgba(168, 85, 247, 0.06)', border: '1px solid rgba(168, 85, 247, 0.25)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <ShieldCheckIcon size={20} className="text-purple" />
-              <div>
-                <strong style={{ fontSize: '0.95rem' }}>Administrator Portal</strong>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>Sign in as master administrator to manage bookings and reviews.</p>
-              </div>
-            </div>
-            <Link to="/admin-login" className="btn btn-sm btn-primary">
-              Admin Portal
-            </Link>
           </div>
         </div>
       )}

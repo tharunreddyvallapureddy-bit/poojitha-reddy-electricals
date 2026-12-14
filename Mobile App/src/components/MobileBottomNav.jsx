@@ -87,9 +87,9 @@ const MobileBottomNav = ({ user, admin }) => {
       icon: StarIcon,
     },
     {
-      to: admin ? '/admin-dashboard?tab=bookings' : (user ? '/dashboard' : '/auth'),
-      label: admin ? 'Admin' : (user ? 'Account' : 'Sign In'),
-      icon: admin ? ShieldCheckIcon : UserIcon,
+      to: user ? '/dashboard' : '/auth',
+      label: user ? 'Account' : 'Sign In',
+      icon: UserIcon,
     },
   ];
 
