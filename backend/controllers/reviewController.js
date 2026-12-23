@@ -37,7 +37,7 @@ const createReview = async (req, res) => {
 // @access  Public
 const getApprovedReviews = async (req, res) => {
   try {
-    const reviews = await Review.find({ isApproved: true });
+    const reviews = await Review.find({ isApproved: true }).sort({ createdAt: -1 }).lean();
     res.json(reviews);
   } catch (error) {
     console.error('Get approved reviews error:', error);
@@ -50,7 +50,7 @@ const getApprovedReviews = async (req, res) => {
 // @access  Private (Admin)
 const getPendingReviews = async (req, res) => {
   try {
-    const reviews = await Review.find({ isApproved: false });
+    const reviews = await Review.find({ isApproved: false }).sort({ createdAt: -1 }).lean();
     res.json(reviews);
   } catch (error) {
     console.error('Get pending reviews error:', error);

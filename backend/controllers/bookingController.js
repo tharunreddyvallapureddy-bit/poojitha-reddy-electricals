@@ -73,7 +73,7 @@ const createBooking = async (req, res) => {
 // @access  Private (Admin)
 const getBookings = async (req, res) => {
   try {
-    const bookings = await Booking.find({});
+    const bookings = await Booking.find({}).sort({ createdAt: -1 }).lean();
     res.json(bookings);
   } catch (error) {
     console.error('Get bookings error:', error);
@@ -86,15 +86,22 @@ const getBookings = async (req, res) => {
 // @access  Private (User)
 const getMyBookings = async (req, res) => {
   try {
-    // Automatically link any previous guest bookings that match this user's phone number
+    // Link any previous guest bookings in background without blocking response
     if (req.user && req.user.phone) {
-      await Booking.updateMany(
+      Booking.updateMany(
         { userId: null, customerPhone: req.user.phone },
         { userId: req.user._id }
-      );
+      ).catch(() => {});
     }
 
-    const bookings = await Booking.find({ userId: req.user._id }).sort({ createdAt: -1 });
+    const bookings = await Booking.find({
+      $or: [
+        { userId: req.user._id },
+        ...(req.user.phone ? [{ userId: null, customerPhone: req.user.phone }] : []),
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .lean();
     res.json(bookings);
   } catch (error) {
     console.error('Get my bookings error:', error);

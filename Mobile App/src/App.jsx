@@ -2,9 +2,8 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import MobileHeader from './components/MobileHeader';
 import MobileBottomNav from './components/MobileBottomNav';
-import Hero from './components/Hero';
-import Services from './components/Services';
-import { PhoneIcon, MailIcon } from './components/Icons';
+import MobileHome from './components/MobileHome';
+import { PhoneIcon } from './components/Icons';
 import { warmupAndPrefetch } from './utils/apiCache';
 import './styles/mobile.css';
 
@@ -77,29 +76,8 @@ function MobileLayout({ user, setUser, admin, setAdmin, logoutUser, logoutAdmin 
       <main className="mobile-main-content">
         <Suspense fallback={<MobileLoader />}>
           <Routes>
-            {/* Home View: Essential Hero, Services & Quick Support Card (Reviews/Book/Track are in bottom nav) */}
-            <Route path="/" element={
-              <>
-                <Hero user={user} />
-                <Services user={user} />
-                <section className="section container" style={{ paddingTop: '8px', paddingBottom: '28px' }}>
-                  <div className="glass-card" style={{ padding: '20px', textAlign: 'center', borderRadius: '18px' }}>
-                    <h3 style={{ margin: '0 0 6px', fontSize: '1.1rem', fontWeight: '800' }}>Need Direct Assistance?</h3>
-                    <p style={{ margin: '0 0 16px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                      Available 8:00 AM – 8:00 PM daily for home & industrial electrical inquiries.
-                    </p>
-                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                      <a href="tel:8498870697" className="btn btn-primary btn-sm" style={{ flex: '1 1 130px', justifyContent: 'center' }}>
-                        <PhoneIcon size={15} /> Call 84988 70697
-                      </a>
-                      <Link to="/contact" className="btn btn-secondary btn-sm" style={{ flex: '1 1 130px', justifyContent: 'center' }}>
-                        <MailIcon size={15} /> Send Inquiry
-                      </Link>
-                    </div>
-                  </div>
-                </section>
-              </>
-            } />
+            {/* Home View: Concise Mobile Home (Book, Track, Reviews & Account are in bottom nav) */}
+            <Route path="/" element={<MobileHome user={user} />} />
 
             {/* Dedicated Contact View */}
             <Route path="/contact" element={
@@ -215,6 +193,13 @@ function App() {
 
     return () => clearTimeout(preloadTimer);
   }, []);
+
+  // Prefetch user/admin data immediately upon login
+  useEffect(() => {
+    if (user || admin) {
+      warmupAndPrefetch(API_URL);
+    }
+  }, [user?._id || user?.id, admin?._id || admin?.username]);
 
   const logoutUser = () => {
     localStorage.removeItem('userToken');

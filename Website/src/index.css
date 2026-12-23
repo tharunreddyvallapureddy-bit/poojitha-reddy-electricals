@@ -3564,6 +3564,30 @@ input:checked + .switch-slider:before {
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
 }
 
+[data-theme="light"] .address-type-pill {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+[data-theme="light"] .address-type-pill:hover {
+  border-color: #9333ea !important;
+  color: #9333ea !important;
+  background: rgba(147, 51, 234, 0.08) !important;
+}
+
+[data-theme="light"] .address-type-pill.active {
+  background: rgba(147, 51, 234, 0.14) !important;
+  border-color: #9333ea !important;
+  color: #7e22ce !important;
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.16) !important;
+}
+
+[data-theme="light"] .profile-avatar-card {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
 /* Admin Dashboard Tables & Tabs in Light Mode */
 [data-theme="light"] .admin-tab-btn {
   background: #f1f5f9 !important;

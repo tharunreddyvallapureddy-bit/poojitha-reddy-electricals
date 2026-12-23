@@ -11,6 +11,23 @@ const MobileHeader = ({ user, admin }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
   const notifRef = useRef(null);
+  const logoTapCount = useRef(0);
+  const logoTapTimer = useRef(null);
+
+  const handleBrandClick = (e) => {
+    if (isAdminPage) return;
+    logoTapCount.current += 1;
+    clearTimeout(logoTapTimer.current);
+    if (logoTapCount.current >= 5) {
+      e.preventDefault();
+      logoTapCount.current = 0;
+      navigate('/admin-login');
+      return;
+    }
+    logoTapTimer.current = setTimeout(() => {
+      logoTapCount.current = 0;
+    }, 2000);
+  };
 
   // Close notifications on route change
   useEffect(() => {
@@ -41,7 +58,7 @@ const MobileHeader = ({ user, admin }) => {
 
   return (
     <header className="mobile-app-header">
-      <Link to={isAdminPage ? "/admin-dashboard" : "/"} className="mobile-header-brand">
+      <Link to={isAdminPage ? "/admin-dashboard" : "/"} onClick={handleBrandClick} className="mobile-header-brand">
         <BrandLogo size={32} />
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: '0.9rem', fontWeight: '800', letterSpacing: '0.04em', lineHeight: '1.1' }}>
